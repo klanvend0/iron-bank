@@ -144,3 +144,35 @@ We introduced the concept of Organizations to group Users and Movies.
 - **Next Steps:**
     - Link `Movie` to `Organization`.
     - Refactor `MovieService` to only return movies belonging to the user's organization.
+
+## Session Log: Microservices Core (Jan 14, 2026)
+
+### 1. Architectural Shift: Multi-Module Maven
+- **Transitioned from Monolith to Microservices:** Refactored the project into a Parent-Child Maven structure.
+- **Root Project (`IronBanking`):** Acts as a parent/orchestrator using `<packaging>pom</packaging>`.
+- **Module Isolation:** Created `account-service` and `transaction-service` as independent modules with their own `pom.xml` and databases.
+
+### 2. Account Service Implementation
+- **Data Model:** `Account` entity with `iban`, `balance` (BigDecimal), and `currency`.
+- **Components:**
+    - `IbanGenerator`: A Spring `@Component` for custom IBAN creation logic.
+    - `AccountService`: Implemented `@Transactional` money transfer logic.
+- **Critical Logic:** Added server-side validation for "Same Account" transfers and "Insufficient Funds" (strictly `< 0`).
+- **JPA Dirty Checking:** Leveraged `@Transactional` to update account balances without explicit `.save()` calls.
+
+### 3. Transaction Service & Inter-Service Communication
+- **Data Model:** `Transaction` entity tracking `fromIban`, `toIban`, `amount`, and `status` (PENDING, COMPLETED, ERROR).
+- **Service Communication:**
+    - **RestClient:** Employed the modern Spring `RestClient` for synchronous HTTP calls between services.
+    - **Status Management:** Implemented `try-catch` blocks to update transaction status based on the success/failure of the Account Service call.
+- **Resilience:** Used `@Value` for property injection to avoid hardcoding service URLs.
+
+### 4. Shared Knowledge & Infrastructure
+- **Shared Kernel:** Discussed strategies for sharing Enums (like `CurrencyEnum`) between services (duplication vs. common-lib).
+- **Database per Service:** Configured separate PostgreSQL databases (`iron-bank-account-db` and `iron-bank-transactions-db`).
+- **Spring Data Auditing:** Enabled `@EnableJpaAuditing` and `@EntityListeners` for automatic `timestamp` management.
+- **Spring Cloud:** Integrated the Spring Cloud BOM into the root `pom.xml` in preparation for an API Gateway.
+
+### 5. Current State & Next Steps
+- **Functional:** Users can create accounts and initiate transfers that update balances across services.
+- **Next Task:** Implement `api-gateway` using Spring Cloud Gateway to provide a single entry point for the system.
